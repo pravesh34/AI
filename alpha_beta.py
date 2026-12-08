@@ -1,7 +1,10 @@
-"""Q11: Play tic-tac-toe using Minimax with alpha-beta pruning.
-Like Q9, try future moves. Alpha and beta let the search skip moves
-that cannot change the final choice.
-"""
+WIN_LINES = [
+    (0, 1, 2), (3, 4, 5), (6, 7, 8),  # rows
+    (0, 3, 6), (1, 4, 7), (2, 5, 8),  # columns
+    (0, 4, 8), (2, 4, 6),             # diagonals
+]
+
+SCORES = {'O': 1, 'X': -1, 'Draw': 0}
 
 
 def display(board):
@@ -10,69 +13,93 @@ def display(board):
     print()
 
 
-def result(board):
-    lines = [(0, 1, 2), (3, 4, 5), (6, 7, 8),
-             (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
-    for a, b, c in lines:
+def check_winner(board):
+    for a, b, c in WIN_LINES:
         if board[a] == board[b] == board[c] != ' ':
             return board[a]
-    return 'Draw' if ' ' not in board else None
+    if ' ' not in board:
+        return 'Draw'
+    return None
 
 
-def minimax(board, maximizing, alpha, beta):
-    outcome = result(board)
-    if outcome is not None:
-        return {'O': 1, 'X': -1, 'Draw': 0}[outcome]
-    best = -float('inf') if maximizing else float('inf')
-    for i in range(9):
-        if board[i] == ' ':
-            board[i] = 'O' if maximizing else 'X'
-            score = minimax(board, not maximizing, alpha, beta)
-            board[i] = ' '
-            if maximizing:
-                best = max(best, score)
+def minimax(board, is_ai_turn, alpha, beta):
+    winner = check_winner(board)
+    if winner is not None:
+        return SCORES[winner]
+
+    if is_ai_turn:
+        best = -999
+        for i in range(9):
+            if board[i] == ' ':
+                board[i] = 'O'
+                best = max(best, minimax(board, False, alpha, beta))
+                board[i] = ' '
                 alpha = max(alpha, best)
-            else:
-                best = min(best, score)
+                if beta <= alpha:
+                    break
+        return best
+    else:
+        best = 999
+        for i in range(9):
+            if board[i] == ' ':
+                board[i] = 'X'
+                best = min(best, minimax(board, True, alpha, beta))
+                board[i] = ' '
                 beta = min(beta, best)
-            if beta <= alpha:
-                break
-    return best
+                if beta <= alpha:
+                    break
+        return best
 
 
-def best_move(board):
-    best_score, move = -float('inf'), None
+def get_ai_move(board):
+    best_score = -999
+    move = None
+
     for i in range(9):
         if board[i] == ' ':
             board[i] = 'O'
-            score = minimax(board, False, -float('inf'), float('inf'))
+            score = minimax(board, False, -999, 999)
             board[i] = ' '
             if score > best_score:
-                best_score, move = score, i
+                best_score = score
+                move = i
+
     return move
+
+
+def get_human_move(board):
+    while True:
+        try:
+            move = int(input("Your move (1-9): ")) - 1
+            if 0 <= move < 9 and board[move] == ' ':
+                return move
+            print("Pick an empty spot between 1 and 9.")
+        except ValueError:
+            print("Enter a valid number.")
 
 
 def play():
     board = [' '] * 9
-    print("Human: X, computer: O. Positions are 1-9, row by row.")
+    print("You: X | Computer: O (Positions 1-9)")
     display(board)
-    while result(board) is None:
-        try:
-            move = int(input("Your position (1-9): ")) - 1
-        except ValueError:
-            print("Enter a number.")
-            continue
-        if not 0 <= move < 9 or board[move] != ' ':
-            print("Choose an empty position from 1 to 9.")
-            continue
-        board[move] = 'X'
+
+    while check_winner(board) is None:
+        board[get_human_move(board)] = 'X'
         display(board)
-        if result(board) is not None:
+        if check_winner(board) is not None:
             break
-        board[best_move(board)] = 'O'
+
+        board[get_ai_move(board)] = 'O'
         print("Computer plays:")
         display(board)
-    print({'X': 'You win!', 'O': 'You lose!', 'Draw': 'Draw!'}[result(board)])
+
+    outcome = check_winner(board)
+    if outcome == 'X':
+        print("You win!")
+    elif outcome == 'O':
+        print("You lose!")
+    else:
+        print("Draw!")
 
 
 if __name__ == "__main__":
